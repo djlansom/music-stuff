@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ISS Orbital Synthesizer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', -apple-system, sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1d3d 100%);
+            color: #e0e6ff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        header {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(20, 27, 61, 0.6);
+            border-radius: 12px;
+            border: 1px solid rgba(100, 255, 218, 0.1);
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #64ffda;
+            text-shadow: 0 0 20px rgba(100, 255, 218, 0.3);
+        }
+
+        .control-btn {
+            padding: 12px 32px;
+            font-size: 1rem;
+            font-weight: 600;
+            border: 2px solid #64ffda;
+            background: rgba(100, 255, 218, 0.1);
+            color: #64ffda;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .control-btn:hover {
+            background: rgba(100, 255, 218, 0.2);
+            box-shadow: 0 0 20px rgba(100, 255, 218, 0.4);
+        }
+
+        .control-btn.active {
+            background: #64ffda;
+            color: #0a0e27;
+        }
+
+        main {
+            width: 100%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: rgba(20, 27, 61, 0.6);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(100, 255, 218, 0.1);
+        }
+
+        .panel h2 {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            color: #8b7dd8;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 600;
+        }
+
+        #worldMap {
+            width: 100%;
+            height: 400px;
+            border-radius: 8px;
+            background: #0a0e27;
+            border: 1px solid rgba(100, 255, 218, 0.2);
+        }
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+
+        .data-item {
+            background: rgba(10, 14, 39, 0.5);
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid rgba(139, 125, 216, 0.2);
+        }
+
+        .data-label {
+            font-size: 0.75rem;
+            color: #8892b0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .data-value {
+            font-size: 1.2rem;
+            color: #64ffda;
+            font-weight: 600;
+        }
+
+        .param-bars {
+            margin-top: 20px;
+        }
+
+        .param-bar {
+            margin-bottom: 15px;
+        }
+
+        .param-label {
+            font-size: 0.85rem;
+            color: #8892b0;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .param-track {
+            width: 100%;
+            height: 20px;
+            background: rgba(10, 14, 39, 0.8);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid rgba(100, 255, 218, 0.2);
+        }
+
+        .param-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #8b7dd8, #64ffda);
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px rgba(100, 255, 218, 0.5);
+        }
+
+        .controls {
+            grid-column: 1 / -1;
+            display: flex;
+            gap: 30px;
+            align-items: center;
+        }
+
+        .slider-control {
+            flex: 1;
+        }
+
+        .slider-label {
+            font-size: 0.9rem;
+            color: #8892b0;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(10, 14, 39, 0.8);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #64ffda;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(100, 255, 218, 0.6);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #64ffda;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(100, 255, 218, 0.6);
+            border: none;
+        }
+
+        .status {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 15px;
+            background: rgba(10, 14, 39, 0.5);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            color: #8892b0;
+        }
+
+        .status.active {
+            color: #64ffda;
+            font-weight: 600;
+        }
+
+        @media (max-width: 900px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>ISS ORBITAL SYNTHESIZER</h1>
+        <button id="toggleBtn" class="control-btn">START</button>
+    </header>
+
+    <main>
+        <div class="panel">
+            <h2>World Map</h2>
+            <canvas id="worldMap"></canvas>
+        </div>
+
+        <div class="panel">
+            <h2>ISS Telemetry</h2>
+            <div class="data-grid">
+                <div class="data-item">
+                    <div class="data-label">Latitude</div>
+                    <div class="data-value" id="lat">--</div>
+                </div>
+                <div class="data-item">
+                    <div class="data-label">Longitude</div>
+                    <div class="data-value" id="lon">--</div>
+                </div>
+                <div class="data-item">
+                    <div class="data-label">Altitude</div>
+                    <div class="data-value" id="alt">--</div>
+                </div>
+                <div class="data-item">
+                    <div class="data-label">Velocity</div>
+                    <div class="data-value" id="vel">--</div>
+                </div>
+                <div class="data-item" style="grid-column: 1 / -1;">
+                    <div class="data-label">Visibility</div>
+                    <div class="data-value" id="visibility">--</div>
+                </div>
+                <div class="data-item" style="grid-column: 1 / -1;">
+                    <div class="data-label">Last Update</div>
+                    <div class="data-value" id="lastUpdate" style="font-size: 0.9rem;">--</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel" style="grid-column: 1 / -1;">
+            <h2>Synthesis Parameters</h2>
+            <div class="param-bars">
+                <div class="param-bar">
+                    <div class="param-label">
+                        <span>Oscillator Frequency</span>
+                        <span id="freqValue">220 Hz</span>
+                    </div>
+                    <div class="param-track">
+                        <div class="param-fill" id="freqBar" style="width: 50%;"></div>
+                    </div>
+                </div>
+                <div class="param-bar">
+                    <div class="param-label">
+                        <span>Filter Cutoff</span>
+                        <span id="filterValue">800 Hz</span>
+                    </div>
+                    <div class="param-track">
+                        <div class="param-fill" id="filterBar" style="width: 50%;"></div>
+                    </div>
+                </div>
+                <div class="param-bar">
+                    <div class="param-label">
+                        <span>Delay Time</span>
+                        <span id="delayValue">275 ms</span>
+                    </div>
+                    <div class="param-track">
+                        <div class="param-fill" id="delayBar" style="width: 50%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel controls">
+            <div class="slider-control">
+                <div class="slider-label">
+                    <span>Master Volume</span>
+                    <span id="volumeValue">50%</span>
+                </div>
+                <input type="range" id="volumeSlider" min="0" max="100" value="50">
+            </div>
+            <div class="slider-control">
+                <div class="slider-label">
+                    <span>Delay Mix</span>
+                    <span id="delayMixValue">30%</span>
+                </div>
+                <input type="range" id="delayMixSlider" min="0" max="100" value="30">
+            </div>
+        </div>
+
+        <div class="panel status" id="status">
+            Click START to begin audio synthesis
+        </div>
+    </main>
+
+    <script>
+        // ============================================
+        // ISS API Module
+        // ============================================
+        const ISSApi = {
+            baseUrl: 'https://api.wheretheiss.at/v1/satellites/25544',
+            currentData: null,
+            previousData: null,
+            lastFetchTime: null,
+
+            async fetch() {
+                try {
+                    const response = await fetch(this.baseUrl);
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const data = await response.json();
+
+                    this.previousData = this.currentData;
+                    this.currentData = data;
+                    this.lastFetchTime = Date.now();
+
+                    return this.normalize(data);
+                } catch (error) {
+                    console.error('ISS fetch failed:', error);
+                    // Return last known data or defaults
+                    if (this.currentData) {
+                        return this.normalize(this.currentData);
+                    }
+                    return this.getDefaultData();
+                }
+            },
+
+            normalize(data) {
+                return {
+                    latitude: data.latitude,
+                    longitude: data.longitude,
+                    altitude: data.altitude,
+                    velocity: data.velocity,
+                    visibility: data.visibility,
+                    // Normalized 0-1 values for synthesis
+                    latNorm: (data.latitude + 90) / 180,
+                    lonNorm: (data.longitude + 180) / 360,
+                    altNorm: Math.max(0, Math.min(1, (data.altitude - 400) / 20)),
+                    velNorm: Math.max(0, Math.min(1, (data.velocity - 27000) / 1000)),
+                    visNorm: data.visibility === 'daylight' ? 1 : 0.5
+                };
+            },
+
+            getDefaultData() {
+                return {
+                    latitude: 0,
+                    longitude: 0,
+                    altitude: 410,
+                    velocity: 27500,
+                    visibility: 'daylight',
+                    latNorm: 0.5,
+                    lonNorm: 0.5,
+                    altNorm: 0.5,
+                    velNorm: 0.5,
+                    visNorm: 1
+                };
+            }
+        };
+
+        // ============================================
+        // Parameter Mapper
+        // ============================================
+        const ParamMapper = {
+            mapLatToFrequency(lat) {
+                // -90 to +90 → 200 to 440 Hz
+                const normalized = (lat + 90) / 180;
+                return 200 + (normalized * 240);
+            },
+
+            mapLonToDelay(lon) {
+                // -180 to +180 → 50 to 500 ms
+                const normalized = (lon + 180) / 360;
+                return (50 + (normalized * 450)) / 1000; // Convert to seconds
+            },
+
+            mapAltToFilter(alt) {
+                // 400-420 km → 400 to 4000 Hz
+                const normalized = Math.max(0, Math.min(1, (alt - 400) / 20));
+                return 400 + (normalized * 3600);
+            },
+
+            mapVelToLFO(vel) {
+                // 27000-28000 km/h → 0.5 to 8 Hz
+                const normalized = Math.max(0, Math.min(1, (vel - 27000) / 1000));
+                return 0.5 + (normalized * 7.5);
+            }
+        };
+
+        // ============================================
+        // Web Audio Synthesis Engine
+        // ============================================
+        const SynthEngine = {
+            audioContext: null,
+            osc1: null,
+            osc2: null,
+            filter: null,
+            delay: null,
+            delayFeedback: null,
+            delayMix: null,
+            dryGain: null,
+            masterGain: null,
+            lfo: null,
+            running: false,
+
+            init() {
+                this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+                // Create oscillators
+                this.osc1 = this.audioContext.createOscillator();
+                this.osc1.type = 'sawtooth';
+                this.osc1.frequency.value = 220;
+
+                this.osc2 = this.audioContext.createOscillator();
+                this.osc2.type = 'square';
+                this.osc2.frequency.value = 110;
+
+                // Create LFO for vibrato
+                this.lfo = this.audioContext.createOscillator();
+                this.lfo.type = 'sine';
+                this.lfo.frequency.value = 4;
+
+                const lfoGain = this.audioContext.createGain();
+                lfoGain.gain.value = 10; // ±10 Hz vibrato
+                this.lfo.connect(lfoGain);
+                lfoGain.connect(this.osc1.frequency);
+
+                // Create filter
+                this.filter = this.audioContext.createBiquadFilter();
+                this.filter.type = 'lowpass';
+                this.filter.frequency.value = 800;
+                this.filter.Q.value = 8;
+
+                // Create delay effect
+                this.delay = this.audioContext.createDelay(1.0);
+                this.delay.delayTime.value = 0.275;
+
+                this.delayFeedback = this.audioContext.createGain();
+                this.delayFeedback.gain.value = 0.3;
+
+                this.delayMix = this.audioContext.createGain();
+                this.delayMix.gain.value = 0.3;
+
+                this.dryGain = this.audioContext.createGain();
+                this.dryGain.gain.value = 0.7;
+
+                // Create master gain
+                this.masterGain = this.audioContext.createGain();
+                this.masterGain.gain.value = 0.5;
+
+                // Connect signal chain
+                // Oscillators → Filter
+                this.osc1.connect(this.filter);
+                this.osc2.connect(this.filter);
+
+                // Filter → Dry path and Delay path
+                this.filter.connect(this.dryGain);
+                this.filter.connect(this.delay);
+
+                // Delay → Feedback → Delay (feedback loop)
+                this.delay.connect(this.delayFeedback);
+                this.delayFeedback.connect(this.delay);
+
+                // Delay → Wet gain → Master
+                this.delay.connect(this.delayMix);
+
+                // Dry and Wet → Master → Output
+                this.dryGain.connect(this.masterGain);
+                this.delayMix.connect(this.masterGain);
+                this.masterGain.connect(this.audioContext.destination);
+            },
+
+            start() {
+                if (!this.running) {
+                    // Resume audio context if suspended (browser autoplay policy)
+                    if (this.audioContext.state === 'suspended') {
+                        this.audioContext.resume();
+                    }
+
+                    const now = this.audioContext.currentTime;
+                    this.osc1.start(now);
+                    this.osc2.start(now);
+                    this.lfo.start(now);
+                    this.running = true;
+                }
+            },
+
+            stop() {
+                if (this.running) {
+                    this.osc1.stop();
+                    this.osc2.stop();
+                    this.lfo.stop();
+                    this.running = false;
+
+                    // Reinitialize for next start
+                    this.init();
+                }
+            },
+
+            updateParameters(issData) {
+                if (!this.running) return;
+
+                const now = this.audioContext.currentTime;
+                const smoothTime = 0.1;
+
+                // Map ISS data to synthesis parameters
+                const freq = ParamMapper.mapLatToFrequency(issData.latitude);
+                const filterFreq = ParamMapper.mapAltToFilter(issData.altitude);
+                const delayTime = ParamMapper.mapLonToDelay(issData.longitude);
+                const lfoRate = ParamMapper.mapVelToLFO(issData.velocity);
+
+                // Update with smooth transitions
+                this.osc1.frequency.setTargetAtTime(freq, now, smoothTime);
+                this.osc2.frequency.setTargetAtTime(freq / 2, now, smoothTime);
+                this.filter.frequency.setTargetAtTime(filterFreq, now, smoothTime);
+                this.delay.delayTime.setTargetAtTime(delayTime, now, smoothTime);
+                this.lfo.frequency.setTargetAtTime(lfoRate, now, smoothTime);
+
+                // Visibility affects overall amplitude
+                const visibilityGain = issData.visNorm * 0.3 + 0.2; // 0.2 to 0.5
+                this.filter.gain = visibilityGain;
+
+                return { freq, filterFreq, delayTime: delayTime * 1000 };
+            },
+
+            setMasterVolume(value) {
+                if (this.masterGain) {
+                    const now = this.audioContext.currentTime;
+                    this.masterGain.gain.setTargetAtTime(value, now, 0.05);
+                }
+            },
+
+            setDelayMix(value) {
+                if (this.delayMix && this.dryGain) {
+                    const now = this.audioContext.currentTime;
+                    this.delayMix.gain.setTargetAtTime(value, now, 0.05);
+                    this.dryGain.gain.setTargetAtTime(1 - value, now, 0.05);
+                }
+            }
+        };
+
+        // ============================================
+        // UI Renderer
+        // ============================================
+        const UI = {
+            canvas: null,
+            ctx: null,
+            issPosition: { lat: 0, lon: 0 },
+
+            init() {
+                this.canvas = document.getElementById('worldMap');
+                this.ctx = this.canvas.getContext('2d');
+                this.resizeCanvas();
+                window.addEventListener('resize', () => this.resizeCanvas());
+            },
+
+            resizeCanvas() {
+                const rect = this.canvas.getBoundingClientRect();
+                this.canvas.width = rect.width * window.devicePixelRatio;
+                this.canvas.height = rect.height * window.devicePixelRatio;
+                this.ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+                this.draw();
+            },
+
+            draw() {
+                const width = this.canvas.width / window.devicePixelRatio;
+                const height = this.canvas.height / window.devicePixelRatio;
+
+                // Clear canvas
+                this.ctx.fillStyle = '#0a0e27';
+                this.ctx.fillRect(0, 0, width, height);
+
+                // Draw grid lines
+                this.ctx.strokeStyle = 'rgba(100, 255, 218, 0.1)';
+                this.ctx.lineWidth = 1;
+
+                // Latitude lines
+                for (let lat = -90; lat <= 90; lat += 30) {
+                    const y = this.latToY(lat, height);
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(0, y);
+                    this.ctx.lineTo(width, y);
+                    this.ctx.stroke();
+                }
+
+                // Longitude lines
+                for (let lon = -180; lon <= 180; lon += 30) {
+                    const x = this.lonToX(lon, width);
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(x, 0);
+                    this.ctx.lineTo(x, height);
+                    this.ctx.stroke();
+                }
+
+                // Draw ISS position
+                const x = this.lonToX(this.issPosition.lon, width);
+                const y = this.latToY(this.issPosition.lat, height);
+
+                // Glow effect
+                const gradient = this.ctx.createRadialGradient(x, y, 0, x, y, 20);
+                gradient.addColorStop(0, 'rgba(100, 255, 218, 0.8)');
+                gradient.addColorStop(0.5, 'rgba(100, 255, 218, 0.4)');
+                gradient.addColorStop(1, 'rgba(100, 255, 218, 0)');
+
+                this.ctx.fillStyle = gradient;
+                this.ctx.beginPath();
+                this.ctx.arc(x, y, 20, 0, Math.PI * 2);
+                this.ctx.fill();
+
+                // ISS dot
+                this.ctx.fillStyle = '#64ffda';
+                this.ctx.beginPath();
+                this.ctx.arc(x, y, 6, 0, Math.PI * 2);
+                this.ctx.fill();
+
+                // ISS label
+                this.ctx.fillStyle = '#e0e6ff';
+                this.ctx.font = '12px Consolas, Monaco, monospace';
+                this.ctx.fillText('ISS', x + 12, y - 8);
+            },
+
+            lonToX(lon, width) {
+                return ((lon + 180) / 360) * width;
+            },
+
+            latToY(lat, height) {
+                return ((90 - lat) / 180) * height;
+            },
+
+            updateISSPosition(lat, lon) {
+                this.issPosition = { lat, lon };
+                this.draw();
+            },
+
+            updateDataDisplay(data) {
+                document.getElementById('lat').textContent = data.latitude.toFixed(2) + '°';
+                document.getElementById('lon').textContent = data.longitude.toFixed(2) + '°';
+                document.getElementById('alt').textContent = data.altitude.toFixed(1) + ' km';
+                document.getElementById('vel').textContent = Math.round(data.velocity) + ' km/h';
+                document.getElementById('visibility').textContent = data.visibility;
+
+                const secondsAgo = Math.round((Date.now() - ISSApi.lastFetchTime) / 1000);
+                document.getElementById('lastUpdate').textContent = secondsAgo + 's ago';
+            },
+
+            updateParamBars(params) {
+                if (!params) return;
+
+                // Frequency bar (200-440 Hz range)
+                const freqPercent = ((params.freq - 200) / 240) * 100;
+                document.getElementById('freqBar').style.width = freqPercent + '%';
+                document.getElementById('freqValue').textContent = Math.round(params.freq) + ' Hz';
+
+                // Filter bar (400-4000 Hz range)
+                const filterPercent = ((params.filterFreq - 400) / 3600) * 100;
+                document.getElementById('filterBar').style.width = filterPercent + '%';
+                document.getElementById('filterValue').textContent = (params.filterFreq / 1000).toFixed(1) + ' kHz';
+
+                // Delay bar (50-500 ms range)
+                const delayPercent = ((params.delayTime - 50) / 450) * 100;
+                document.getElementById('delayBar').style.width = delayPercent + '%';
+                document.getElementById('delayValue').textContent = Math.round(params.delayTime) + ' ms';
+            }
+        };
+
+        // ============================================
+        // Main Application
+        // ============================================
+        const App = {
+            running: false,
+            updateInterval: null,
+
+            async init() {
+                UI.init();
+                SynthEngine.init();
+
+                // Set up event listeners
+                document.getElementById('toggleBtn').addEventListener('click', () => this.toggle());
+
+                document.getElementById('volumeSlider').addEventListener('input', (e) => {
+                    const value = e.target.value / 100;
+                    SynthEngine.setMasterVolume(value);
+                    document.getElementById('volumeValue').textContent = e.target.value + '%';
+                });
+
+                document.getElementById('delayMixSlider').addEventListener('input', (e) => {
+                    const value = e.target.value / 100;
+                    SynthEngine.setDelayMix(value);
+                    document.getElementById('delayMixValue').textContent = e.target.value + '%';
+                });
+
+                // Initial ISS data fetch
+                const data = await ISSApi.fetch();
+                UI.updateDataDisplay(data);
+                UI.updateISSPosition(data.latitude, data.longitude);
+            },
+
+            async toggle() {
+                if (!this.running) {
+                    await this.start();
+                } else {
+                    this.stop();
+                }
+            },
+
+            async start() {
+                SynthEngine.start();
+                this.running = true;
+
+                document.getElementById('toggleBtn').textContent = 'STOP';
+                document.getElementById('toggleBtn').classList.add('active');
+                document.getElementById('status').textContent = 'Audio Active - ISS tracking orbital position';
+                document.getElementById('status').classList.add('active');
+
+                // Start update loop
+                this.updateInterval = setInterval(() => this.update(), 5000);
+
+                // Immediate first update
+                this.update();
+            },
+
+            stop() {
+                SynthEngine.stop();
+                this.running = false;
+
+                document.getElementById('toggleBtn').textContent = 'START';
+                document.getElementById('toggleBtn').classList.remove('active');
+                document.getElementById('status').textContent = 'Audio Stopped - Click START to resume';
+                document.getElementById('status').classList.remove('active');
+
+                if (this.updateInterval) {
+                    clearInterval(this.updateInterval);
+                    this.updateInterval = null;
+                }
+            },
+
+            async update() {
+                // Fetch latest ISS data
+                const data = await ISSApi.fetch();
+
+                // Update UI
+                UI.updateDataDisplay(data);
+                UI.updateISSPosition(data.latitude, data.longitude);
+
+                // Update synthesis parameters
+                const params = SynthEngine.updateParameters(data);
+                UI.updateParamBars(params);
+            }
+        };
+
+        // ============================================
+        // Initialize on page load
+        // ============================================
+        window.addEventListener('load', () => {
+            App.init();
+        });
+    </script>
+</body>
+</html>
